@@ -5,16 +5,14 @@
 // global variable
 MyPred my_pred;
 
-std::string MyPred::get_br_id(uint64_t seq_no, uint8_t piece, uint64_t pc)
+uint64_t MyPred::get_unique_id(uint64_t seq_no, uint8_t piece)
 {
-    std::stringstream ss;
-    ss << seq_no << piece << pc;
-    return ss.str();
+    return (seq_no << 4) | (piece & 0x0F);
 }
 
-uint32_t MyPred::get_pht_index(uint64_t key)
+uint32_t MyPred::get_pht_index(uint64_t pc, uint64_t ghr)
 {
-    return key % PHT_SIZE;
+    return (pc ^ ghr) % PHT_SIZE;
 }
 
 void MyPred::init() {}
@@ -23,11 +21,11 @@ void MyPred::fini() {}
 
 bool MyPred::predict(uint64_t seq_no, uint8_t piece, uint64_t pc)
 {
-    uint32_t index = get_pht_index(ghr);
+    uint32_t index = get_pht_index(pc, ghr);
     assert(index < PHT_SIZE);
 
-    std::string br_id = get_br_id(seq_no, piece, pc);
-    br_hist.insert(std::pair<std::string, uint64_t>(br_id, ghr));
+    uint64_t br_id = get_unique_id(seq_no, piece);
+    br_hist.insert(std::pair<uint64_t, uint64_t>(br_id, ghr));
 
     return (pht[index] >= 2);
 }
@@ -58,12 +56,12 @@ void MyPred::spec_update(uint64_t seq_no, uint8_t piece, uint64_t pc, const bool
 
 void MyPred::update(uint64_t seq_no, uint8_t piece, uint64_t pc, const bool resolve_dir, const bool pred_dir, const uint64_t next_pc)
 {
-    std::string br_id = get_br_id(seq_no, piece, pc);
+    uint64_t br_id = get_unique_id(seq_no, piece);
     auto it = br_hist.find(br_id);
     assert(it != br_hist.end());
 
     uint64_t ghr_to_use = it->second;
-    uint32_t index = get_pht_index(ghr);
+    uint32_t index = get_pht_index(pc, ghr_to_use);
     assert(index < PHT_SIZE);
 
     if (resolve_dir)
@@ -80,6 +78,6 @@ void MyPred::update(uint64_t seq_no, uint8_t piece, uint64_t pc, const bool reso
 
 void MyPred::commit(uint64_t seq_no, uint8_t piece, uint64_t pc)
 {
-    std::string br_id = get_br_id(seq_no, piece, pc);
+    uint64_t br_id = get_unique_id(seq_no, piece);
     br_hist.erase(br_id);
 }

@@ -24,10 +24,10 @@ private:
     // Technically, this information could have been stored
     // along with the instruction itself. But since we don't
     // have access to such APIs, we are storing it by ourselves.
-    std::unordered_map<std::string, uint64_t> br_hist;
+    std::unordered_map<uint64_t, uint64_t> br_hist;
 
-    std::string get_br_id(uint64_t, uint8_t, uint64_t);
-    uint32_t get_pht_index(uint64_t);
+    uint64_t get_unique_id(uint64_t, uint8_t);
+    uint32_t get_pht_index(uint64_t, uint64_t);
 
 public:
     MyPred() {}
